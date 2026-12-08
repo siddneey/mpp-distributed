@@ -6,6 +6,8 @@ use CodeIgniter\Router\RouteCollection;
 
 $routes->get('/', 'Home::index');
 
+$routes->get('test-wilayah', 'TestWilayahController::index');
+
 // =========================================================
 // AUTH
 // =========================================================
@@ -191,7 +193,46 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
         ['filter' => 'role:1']
     );
     
+    // =========================
+    // PROFIL PETUGAS - NODE 2
+    // =========================
 
+    $routes->get(
+        'profil-petugas/(:num)',
+        'AdminProfilPetugasController::show/$1',
+        ['filter' => 'role:1']
+    );
+
+    $routes->post(
+        'profil-petugas/(:num)',
+        'AdminProfilPetugasController::save/$1',
+        ['filter' => 'role:1']
+    );
+
+    // Referensi wilayah dibaca langsung dari database Node 2.
+    $routes->get(
+        'wilayah/provinsi',
+        'AdminProfilPetugasController::provinsi',
+        ['filter' => 'role:1']
+    );
+
+    $routes->get(
+        'wilayah/kabupaten-kota/(:num)',
+        'AdminProfilPetugasController::kabupatenKota/$1',
+        ['filter' => 'role:1']
+    );
+
+    $routes->get(
+        'wilayah/kecamatan/(:num)',
+        'AdminProfilPetugasController::kecamatan/$1',
+        ['filter' => 'role:1']
+    );
+
+    $routes->get(
+        'wilayah/kelurahan-desa/(:num)',
+        'AdminProfilPetugasController::kelurahanDesa/$1',
+        ['filter' => 'role:1']
+    );
 
     // =========================
     // INSTANSI
@@ -342,7 +383,7 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     );
 
     $routes->put(
-        'hari-libur/(:num)',
+        'hari-libur/(:segment)',
         'AdminHariLiburController::update/$1',
         ['filter' => 'role:1']
     );
@@ -350,6 +391,12 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->delete(
         'hari-libur/(:num)',
         'AdminHariLiburController::delete/$1',
+        ['filter' => 'role:1']
+    );
+
+    $routes->patch(
+        'hari-libur/status/(:num)', 
+        'AdminHariLiburController::ubahStatusKalender/$1',
         ['filter' => 'role:1']
     );
     

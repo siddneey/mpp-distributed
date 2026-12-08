@@ -762,6 +762,62 @@
             color: var(--gray);
         }
 
+        .selected-instansi-jenis {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: var(--navy);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* INPUT DATA PEMOHON */
+        .data-pemohon-label {
+            display: block;
+            margin: 0 0 7px;
+            color: var(--navy);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .data-pemohon-input {
+            display: block;
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 13px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: #fff;
+            color: var(--navy);
+            font-family: inherit;
+            font-size: 15px;
+            outline: none;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+
+        .data-pemohon-input:focus {
+            border-color: var(--navy-light);
+            box-shadow: 0 0 0 3px rgba(23,61,104,.08);
+        }
+
+        .data-pemohon-group {
+            margin-bottom: 16px;
+        }
+
+        .data-pemohon-group:last-of-type {
+            margin-bottom: 0;
+        }
+
+        /* Placeholder dibuat seperti teks contoh pengisian */
+        #modalValidasi input::placeholder,
+        #modalValidasi textarea::placeholder {
+            color: #9ca3af;
+            font-style: italic;
+            opacity: 0.65;
+        } 
+
         .error-message {
             display: none;
             margin-top: 14px;
@@ -1413,7 +1469,13 @@
             <!-- TOMBOL LOGOUT -->
             <footer class="kiosk-bottom">
                 <form action="<?= site_url('kiosk/logout') ?>" method="post" class="m-0">
-     
+                    <?= csrf_field() ?>
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-box-arrow-right"></i>
+                        Logout
+                    </button>
+                </form>
             </footer>
 
         </div>
@@ -1453,56 +1515,99 @@
         </div>
     </div>
 
-    <!-- MODAL PILIH JENIS ANTREAN -->
+    <!-- MODAL ANTREAN: langkah 1 pilih jenis antrean -> langkah 2 data pemohon -->
     <div class="modal fade" id="modalValidasi" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Pilih Jenis Antrean</h5>
+                    <h5 class="modal-title" id="judulModalValidasi">Pilih Jenis Antrean</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
 
                 <div class="modal-body">
-                    <div class="selected-instansi">
-                        <div class="selected-instansi-label">Instansi yang dipilih</div>
-                        <div class="selected-instansi-name" id="namaInstansi">-</div>
-                    </div>
 
-                    <div class="queue-title">Silakan pilih jenis antrean</div>
-
-                    <div id="informasiKuota" class="booking-info" role="status" aria-live="polite">
-                        Memeriksa kuota...
-                    </div>
-
-                    <div class="queue-options">
-                        <div class="queue-option" role="button" tabindex="0"
-                            data-jenis="BIASA"
-                            onclick="pilihJenis('BIASA', this)"
-                            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pilihJenis('BIASA',this)}">
-                            <div class="queue-option-icon"><i class="bi bi-person"></i></div>
-                            <div class="queue-option-name">Antrean Biasa</div>
-                            <div class="queue-option-desc">Untuk masyarakat umum</div>
+                    <!-- LANGKAH 1: JENIS ANTREAN -->
+                    <div id="langkahJenis">
+                        <div class="selected-instansi">
+                            <div class="selected-instansi-label">Instansi yang dipilih</div>
+                            <div class="selected-instansi-name" id="namaInstansi">-</div>
                         </div>
 
-                        <div class="queue-option" role="button" tabindex="0"
-                            data-jenis="PRIORITAS"
-                            onclick="pilihJenis('PRIORITAS', this)"
-                            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pilihJenis('PRIORITAS',this)}">
-                            <div class="queue-option-icon"><i class="bi bi-person-check"></i></div>
-                            <div class="queue-option-name">Antrean Prioritas</div>
-                            <div class="queue-option-desc">Lansia, disabilitas, dll.</div>
+                        <div class="queue-title">Silakan pilih jenis antrean</div>
+
+                        <div id="informasiKuota" class="booking-info" role="status" aria-live="polite">
+                            Memeriksa kuota...
+                        </div>
+
+                        <div class="queue-options">
+                            <div class="queue-option" role="button" tabindex="0"
+                                data-jenis="BIASA"
+                                onclick="pilihJenis('BIASA', this)"
+                                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pilihJenis('BIASA',this)}">
+                                <div class="queue-option-icon"><i class="bi bi-person"></i></div>
+                                <div class="queue-option-name">Antrean Biasa</div>
+                                <div class="queue-option-desc">Untuk masyarakat umum</div>
+                            </div>
+
+                            <div class="queue-option" role="button" tabindex="0"
+                                data-jenis="PRIORITAS"
+                                onclick="pilihJenis('PRIORITAS', this)"
+                                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pilihJenis('PRIORITAS',this)}">
+                                <div class="queue-option-icon"><i class="bi bi-person-check"></i></div>
+                                <div class="queue-option-name">Antrean Prioritas</div>
+                                <div class="queue-option-desc">Lansia, disabilitas, dll.</div>
+                            </div>
+                        </div>
+
+                        <div class="error-message" id="errorJenis">
+                            <i class="bi bi-exclamation-circle me-1"></i>
+                            Silakan pilih jenis antrean terlebih dahulu.
                         </div>
                     </div>
 
-                    <div class="error-message" id="errorJenis">
-                        <i class="bi bi-exclamation-circle me-1"></i>
-                        Silakan pilih jenis antrean terlebih dahulu.
+                    <!-- LANGKAH 2: DATA PEMOHON -->
+                    <div id="langkahDataPemohon" class="d-none">
+                        <div class="selected-instansi">
+                            <div class="selected-instansi-label">Instansi yang dipilih</div>
+                            <div class="selected-instansi-name" id="namaInstansiDataPemohon">-</div>
+                            <span class="selected-instansi-jenis" id="jenisAntreanDataPemohon">-</span>
+                        </div>
+
+                        <div class="queue-title">Masukkan data pemohon</div>
+
+                        <div class="data-pemohon-group">
+                            <label for="inputNama" class="data-pemohon-label">Nama Lengkap</label>
+                            <input type="text" id="inputNama" class="data-pemohon-input"
+                                maxlength="100" autocomplete="name"
+                                placeholder="Masukkan nama lengkap">
+                        </div>
+
+                        <div class="data-pemohon-group">
+                            <label for="inputNoTelp" class="data-pemohon-label">Nomor Telepon / WhatsApp</label>
+                            <input type="tel" id="inputNoTelp" class="data-pemohon-input"
+                                maxlength="20" inputmode="tel" autocomplete="tel"
+                                placeholder="Contoh: 081234567890">
+                        </div>
+
+                        <div class="error-message" id="errorDataPemohon">
+                            <i class="bi bi-exclamation-circle me-1"></i>
+                            Nama wajib diisi dan nomor telepon harus terdiri dari 10–15 digit.
+                        </div>
                     </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-kiosk-primary" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="btn btn-kiosk-yellow" id="btnAmbilNomor" onclick="konfirmasiAntrean()">
+                    <!-- langkah 1 -->
+                    <button type="button" class="btn btn-kiosk-primary" id="btnBatal" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-kiosk-yellow" id="btnSelanjutnya" onclick="keLangkahDataPemohon()" disabled>
+                        Selanjutnya <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+
+                    <!-- langkah 2 -->
+                    <button type="button" class="btn btn-kiosk-primary d-none" id="btnKembali" onclick="keLangkahJenis()">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali
+                    </button>
+                    <button type="button" class="btn btn-kiosk-yellow d-none" id="btnAmbilNomor" onclick="konfirmasiAntrean()" disabled>
                         Ambil Nomor <i class="bi bi-arrow-right ms-1"></i>
                     </button>
                 </div>
@@ -1586,6 +1691,8 @@
                         <div class="receipt-divider"></div>
 
                         <div class="receipt-lines">
+                            <div>Nama: <b id="receiptNama">-</b></div>
+                            <div>No. Telepon: <b id="receiptNoTelp">-</b></div>
                             <div>Tanggal Antrean: <b id="receiptTanggal">-</b></div>
                             <div>Jam Pelayanan: <b>08.00 - 15.00 WIB</b></div>
                             <div>Nomor WA Pengaduan: <b>0852-8000-0191</b></div>
@@ -1630,6 +1737,10 @@
         let informasiTerakhir = null;
         let pemeriksaanAwal = 0;
         let kuotaBolehDiambil = false;
+        let langkahModal = 'JENIS';   // 'JENIS' | 'DATA_PEMOHON'
+        let namaInput = '';
+        let noTelpInput = '';
+        const WAKTU_DIAM_MODAL = 90;  // detik tanpa sentuhan -> popup ditutup & data pemohon dihapus
 
         const csrfNama = <?= json_encode(csrf_token()) ?>;
         let csrfHashAktif = <?= json_encode(csrf_hash()) ?>;
@@ -1683,12 +1794,122 @@
             perbaruiTombolAmbil();
         }
 
-        // tombol "Ambil Nomor" aktif hanya jika kuota tersedia DAN jenis antrean sudah dipilih
+        // "Selanjutnya" aktif bila kuota tersedia DAN jenis antrean sudah dipilih.
+        // "Ambil Nomor" aktif bila data pemohon sudah valid.
         function perbaruiTombolAmbil() {
             const jenisDipilih = ['BIASA', 'PRIORITAS'].includes(jenisAntrean);
+            const bolehLanjut = kuotaBolehDiambil && jenisDipilih;
+            const namaValid = namaInput.trim().length > 0 && namaInput.trim().length <= 100;
+            const noTelpValid = validasiNoTelp(noTelpInput);
+
+            document.getElementById('btnSelanjutnya').disabled = !bolehLanjut;
             document.getElementById('btnAmbilNomor').disabled =
-                !kuotaBolehDiambil || !jenisDipilih || sedangMengambilAntrean;
+                !bolehLanjut || !namaValid || !noTelpValid || sedangMengambilAntrean;
         }
+
+        /* LANGKAH POPUP: 1) jenis antrean  2) data pemohon */
+        function tampilLangkah(langkah) {
+            langkahModal = langkah;
+            const dataPemohon = langkah === 'DATA_PEMOHON';
+
+            document.getElementById('langkahJenis').classList.toggle('d-none', dataPemohon);
+            document.getElementById('langkahDataPemohon').classList.toggle('d-none', !dataPemohon);
+            document.getElementById('judulModalValidasi').textContent =
+                dataPemohon ? 'Data Pemohon' : 'Pilih Jenis Antrean';
+
+            document.getElementById('btnBatal').classList.toggle('d-none', dataPemohon);
+            document.getElementById('btnSelanjutnya').classList.toggle('d-none', dataPemohon);
+            document.getElementById('btnKembali').classList.toggle('d-none', !dataPemohon);
+            document.getElementById('btnAmbilNomor').classList.toggle('d-none', !dataPemohon);
+
+            if (dataPemohon) {
+                document.getElementById('namaInstansiDataPemohon').textContent = instansiNama || '-';
+                document.getElementById('jenisAntreanDataPemohon').textContent =
+                    jenisAntrean === 'PRIORITAS' ? 'Antrean Prioritas' : 'Antrean Biasa';
+            }
+
+            perbaruiTombolAmbil();
+        }
+
+        function resetDataPemohon() {
+            namaInput = '';
+            noTelpInput = '';
+            document.getElementById('inputNama').value = '';
+            document.getElementById('inputNoTelp').value = '';
+            document.getElementById('errorDataPemohon').style.display = 'none';
+            perbaruiTombolAmbil();
+        }
+
+        function keLangkahDataPemohon() {
+            if (!['BIASA', 'PRIORITAS'].includes(jenisAntrean)) {
+                document.getElementById('errorJenis').style.display = 'block';
+                return;
+            }
+
+            if (!kuotaBolehDiambil) return;
+
+            resetDataPemohon();
+            tampilLangkah('DATA_PEMOHON');
+            document.getElementById('inputNama').focus();
+        }
+
+        function keLangkahJenis() {
+            resetDataPemohon();
+            tampilLangkah('JENIS');
+        }
+
+        function validasiNoTelp(nomor) {
+            const nilai = String(nomor || '').trim();
+            if (!/^\+?[0-9\s()-]+$/.test(nilai)) return false;
+
+            const jumlahDigit = nilai.replace(/\D/g, '').length;
+            return jumlahDigit >= 10 && jumlahDigit <= 15;
+        }
+
+        document.getElementById('inputNama').addEventListener('input', event => {
+            namaInput = event.target.value;
+            document.getElementById('errorDataPemohon').style.display = 'none';
+            perbaruiTombolAmbil();
+        });
+
+        document.getElementById('inputNoTelp').addEventListener('input', event => {
+            noTelpInput = event.target.value;
+            document.getElementById('errorDataPemohon').style.display = 'none';
+            perbaruiTombolAmbil();
+        });
+
+        const modalValidasiEl = document.getElementById('modalValidasi');
+
+        document.addEventListener('keydown', event => {
+            if (langkahModal !== 'DATA_PEMOHON' || !modalValidasiEl.classList.contains('show')) return;
+            if (event.key === 'Enter' && event.target.closest('#langkahDataPemohon') &&
+                !event.target.closest('button')) {
+                event.preventDefault();
+                if (!document.getElementById('btnAmbilNomor').disabled) konfirmasiAntrean();
+            }
+        });
+
+        /* Pengunjung pergi di tengah pengisian: tutup popup & hapus data pemohon supaya tidak terlihat pengunjung berikutnya */
+        let timerDiamModal = null;
+
+        function aturUlangTimerDiam() {
+            clearTimeout(timerDiamModal);
+
+            if (!modalValidasiEl.classList.contains('show')) return;
+
+            timerDiamModal = setTimeout(() => {
+                bootstrap.Modal.getOrCreateInstance(modalValidasiEl).hide();
+            }, WAKTU_DIAM_MODAL * 1000);
+        }
+
+        ['pointerdown', 'keydown'].forEach(nama => modalValidasiEl.addEventListener(nama, aturUlangTimerDiam));
+        modalValidasiEl.addEventListener('shown.bs.modal', aturUlangTimerDiam);
+
+        modalValidasiEl.addEventListener('hidden.bs.modal', () => {
+            clearTimeout(timerDiamModal);
+            resetDataPemohon();
+            tampilLangkah('JENIS');
+        });
 
         /* LOGO INSTANSI */
         const BASE_ASSETS = <?= json_encode(rtrim(base_url('assets'), '/')) ?>;
@@ -1954,7 +2175,9 @@
 
         function bukaModalJenisAntrean() {
             jenisAntrean = null;
+            resetDataPemohon();
             setTombolAntrean(false);
+            tampilLangkah('JENIS');
 
             document.getElementById('namaInstansi').textContent = instansiNama;
             document.getElementById('errorJenis').style.display = 'none';
@@ -2109,6 +2332,14 @@
                 return;
             }
 
+            namaInput = document.getElementById('inputNama').value.trim();
+            noTelpInput = document.getElementById('inputNoTelp').value.trim();
+
+            if (!namaInput || namaInput.length > 100 || !validasiNoTelp(noTelpInput)) {
+                document.getElementById('errorDataPemohon').style.display = 'block';
+                return;
+            }
+
             const tanggalDipilih = jenisLayanan === 'BOOKING' ? tanggalBooking : new Date();
 
             if (!(tanggalDipilih instanceof Date) || Number.isNaN(tanggalDipilih.getTime())) {
@@ -2148,7 +2379,9 @@
                     body: JSON.stringify({
                         instansi_id: instansiId,
                         tanggal_antrean: tanggalAPI,
-                        jenis_antrean: jenisAntrean
+                        jenis_antrean: jenisAntrean,
+                        nama: namaInput,
+                        no_telp: noTelpInput
                     })
                 });
 
@@ -2159,6 +2392,10 @@
                 if (!response.ok || !hasil.status) {
                     throw new Error(hasil.message || 'Gagal mengambil antrean.');
                 }
+
+                const namaUntukStruk = namaInput;
+                const noTelpUntukStruk = noTelpInput;
+                resetDataPemohon(); // Data pemohon dihapus dari input setelah terkirim
 
                 const nomor = Number(hasil.data?.nomor_antrean);
 
@@ -2171,6 +2408,8 @@
 
                 document.getElementById('receiptPrioritas').classList.toggle('d-none', jenisAntrean !== 'PRIORITAS');
                 document.getElementById('receiptTanggal').textContent = formatTanggalStruk(tanggalDipilih);
+                document.getElementById('receiptNama').textContent = namaUntukStruk;
+                document.getElementById('receiptNoTelp').textContent = noTelpUntukStruk;
 
                 const modalValidasi = document.getElementById('modalValidasi');
 
@@ -2260,6 +2499,8 @@
             hentikanTimerStruk();
             sedangMencetak = false;
             statusCetakEl.textContent = '';
+            document.getElementById('receiptNama').textContent = '-';
+            document.getElementById('receiptNoTelp').textContent = '-';
 
             resetPilihanLayanan();
         });

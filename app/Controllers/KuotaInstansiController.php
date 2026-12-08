@@ -39,16 +39,16 @@ class KuotaInstansiController extends BaseController
     {
         $instansiId = (int) session()->get('instansi_id');
 
-        $kuotaBiasa = (int) $this->request
-            ->getPost('kuota_biasa');
+        $kuotaLayanan = (int) $this->request
+            ->getPost('kuota_layanan');
 
-        $kuotaPrioritas = (int) $this->request
-            ->getPost('kuota_prioritas');
+        $kuotaBooking = (int) $this->request
+            ->getPost('kuota_booking');
 
         if (
             $instansiId < 1 ||
-            $kuotaBiasa < 1 ||
-            $kuotaPrioritas < 1
+            $kuotaLayanan < 1 ||
+            $kuotaBooking < 1
         ) {
             return $this->response
                 ->setStatusCode(400)
@@ -61,8 +61,8 @@ class KuotaInstansiController extends BaseController
         try {
             $data = $this->antreanService->setKuotaInstansi(
                 $instansiId,
-                $kuotaBiasa,
-                $kuotaPrioritas
+                $kuotaLayanan,
+                $kuotaBooking
             );
 
             return $this->response->setJSON([

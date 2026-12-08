@@ -58,6 +58,7 @@ public function dataDashboard()
             'rl.id AS riwayat_id',
             'rl.petugas_id',
             'rl.instansi_id',
+            'rl.diteruskan_dari_id',
             'a.nomor_antrean',
             'a.jenis_antrean',
             'rl.status_layanan',
@@ -66,10 +67,12 @@ public function dataDashboard()
             'rl.waktu_selesai',
             'l.nama_layanan',
             'i.nama_instansi',
+            'asal.nama_instansi AS nama_instansi_asal',
         ])
         ->join('antrean a', 'a.id = rl.antrean_id')
         ->join('layanan l', 'l.id = rl.layanan_id', 'left')
         ->join('instansi i', 'i.id = rl.instansi_id', 'left')
+        ->join('instansi asal', 'asal.id = rl.diteruskan_dari_id', 'left')
         ->where('rl.instansi_id', $instansiId)
         ->where('a.tanggal_antrean', date('Y-m-d'))
         ->orderBy('rl.waktu_masuk', 'ASC')
@@ -105,21 +108,28 @@ public function dataDashboard()
         }
     }
 
-    usort($menunggu, static function (array $a, array $b): int {
-        $pa = $a['jenis_antrean'] === 'PRIORITAS' ? 0 : 1;
-        $pb = $b['jenis_antrean'] === 'PRIORITAS' ? 0 : 1;
+  usort($menunggu, static function (array $a, array $b): int {
+    $pa = (
+        $a['diteruskan_dari_id'] === null
+        && $a['jenis_antrean'] === 'PRIORITAS'
+    ) ? 0 : 1;
 
-        return ($pa <=> $pb)
-            ?: strcmp(
-                (string) $a['waktu_masuk'],
-                (string) $b['waktu_masuk']
-            )
-            ?: (
-                (int) $a['riwayat_id']
-                <=>
-                (int) $b['riwayat_id']
-            );
-    });
+    $pb = (
+        $b['diteruskan_dari_id'] === null
+        && $b['jenis_antrean'] === 'PRIORITAS'
+    ) ? 0 : 1;
+
+    return ($pa <=> $pb)
+        ?: strcmp(
+            (string) $a['waktu_masuk'],
+            (string) $b['waktu_masuk']
+        )
+        ?: (
+            (int) $a['riwayat_id']
+            <=>
+            (int) $b['riwayat_id']
+        );
+});
 
     return $this->response->setJSON([
         'status' => true,

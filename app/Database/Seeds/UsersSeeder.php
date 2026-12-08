@@ -10,6 +10,15 @@ class UsersSeeder extends Seeder
     {
         $password = password_hash('password123', PASSWORD_DEFAULT);
 
+        // Tambah Role Kiosk
+        $this->db->table('roles')->insert([
+            'id'         => 3,
+            'nama_role'  => 'Kiosk',
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // Data Users
         $data = [
             [
                 'role_id'     => 1,
@@ -18,6 +27,7 @@ class UsersSeeder extends Seeder
                 'password'    => $password,
                 'created_at'  => date('Y-m-d H:i:s'),
                 'updated_at'  => date('Y-m-d H:i:s'),
+                'status'      => 'Aktif',
             ],
             [
                 'role_id'     => 2,
@@ -26,6 +36,7 @@ class UsersSeeder extends Seeder
                 'password'    => $password,
                 'created_at'  => date('Y-m-d H:i:s'),
                 'updated_at'  => date('Y-m-d H:i:s'),
+                'status'      => 'Aktif',
             ],
             [
                 'role_id'     => 2,
@@ -34,6 +45,16 @@ class UsersSeeder extends Seeder
                 'password'    => $password,
                 'created_at'  => date('Y-m-d H:i:s'),
                 'updated_at'  => date('Y-m-d H:i:s'),
+                'status'      => 'Aktif',
+            ],
+            [
+                'role_id'     => 3,
+                'instansi_id' => null,
+                'username'    => 'kiosk 1',
+                'password'    => $password,
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+                'status'      => 'Aktif',
             ],
         ];
 

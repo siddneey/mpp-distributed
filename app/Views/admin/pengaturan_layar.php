@@ -766,6 +766,14 @@
         max-width: 420px;
     }
 
+    /* PLACEHOLDER MODAL INSTANSI */
+    #modalTambahIP input::placeholder,
+    #modalTambahIP textarea::placeholder {
+        color: #9ca3af;
+        font-style: italic;
+        opacity: 0.65;
+    }
+
     /* Responsive */
     @media (max-width: 900px) {
         .page-heading {
@@ -1126,7 +1134,7 @@
                     id="ipBaru"
                     name="ip_address"
                     class="layar-ip-input"
-                    placeholder="Masukkan IP address"
+                    placeholder="Masukkan IP Address"
                     autocomplete="off"
                 >
             </div>

@@ -34,32 +34,93 @@ class AdminPetugasController extends ResourceController
         ]);
     }
 
-    /** GET /admin/petugas — daftar akun petugas dalam format JSON. */
+    /** GET /admin/petugas — daftar akun petugas beserta status kelengkapan profil. */
     public function index(): ResponseInterface
     {
-        $petugas = $this->userModel->builder()
-            ->select([
-                'users.id',
-                'users.role_id',
-                'users.instansi_id',
-                'users.username',
-                'users.status',
-                'users.last_login',
-                'users.created_at',
-                'users.updated_at',
-                'instansi.nama_instansi',
-            ])
-            ->join('instansi', 'instansi.id = users.instansi_id', 'left')
-            ->where('users.role_id', 2)
-            ->orderBy('users.username', 'ASC')
-            ->get()
-            ->getResultArray();
+        try {
+            // Mengambil data akun petugas dari Node1.
+            $petugas = $this->userModel->builder()
+                ->select([
+                    'users.id',
+                    'users.role_id',
+                    'users.instansi_id',
+                    'users.username',
+                    'users.status',
+                    'users.last_login',
+                    'users.created_at',
+                    'users.updated_at',
+                    'instansi.nama_instansi',
+                ])
+                ->join('instansi', 'instansi.id = users.instansi_id', 'left')
+                ->where('users.role_id', 2)
+                ->orderBy('users.username', 'ASC')
+                ->get()
+                ->getResultArray();
 
-        return $this->respond([
-            'status' => true,
-            'data' => $petugas,
-            'csrfHash' => function_exists('csrf_hash') ? csrf_hash() : null,
-        ]);
+            // Mengambil data profil petugas dari database Node 1.
+            $db = db_connect();
+
+            $profilList = $db->table('profil_petugas')
+                ->select([
+                    'id_petugas',
+                    'nama_lengkap',
+                    'alamat',
+                    'id_provinsi',
+                    'id_kabupaten_kota',
+                    'id_kecamatan',
+                    'id_kelurahan_desa',
+                ])
+                ->get()
+                ->getResultArray();
+
+            // Membuat daftar ID petugas yang profilnya sudah lengkap.
+            $profilLengkap = [];
+
+            foreach ($profilList as $profil) {
+                $namaLengkap = trim((string) ($profil['nama_lengkap'] ?? ''));
+                $alamat = trim((string) ($profil['alamat'] ?? ''));
+
+                $dataWilayahLengkap =
+                    !empty($profil['id_provinsi']) &&
+                    !empty($profil['id_kabupaten_kota']) &&
+                    !empty($profil['id_kecamatan']) &&
+                    !empty($profil['id_kelurahan_desa']);
+
+                $isComplete =
+                    $namaLengkap !== '' &&
+                    $alamat !== '' &&
+                    $dataWilayahLengkap;
+
+                if ($isComplete) {
+                    $profilLengkap[(string) $profil['id_petugas']] = true;
+                }
+            }
+
+            // Menambahkan status profil ke setiap data akun petugas.
+            foreach ($petugas as &$item) {
+                $idPetugas = (string) $item['id'];
+
+                $item['profil_lengkap'] = isset($profilLengkap[$idPetugas]);
+            }
+
+            unset($item);
+
+            return $this->respond([
+                'status' => true,
+                'data' => $petugas,
+                'csrfHash' => function_exists('csrf_hash') ? csrf_hash() : null,
+            ]);
+        } catch (Throwable $e) {
+            log_message(
+                'error',
+                '[AdminPetugasController::index] {message}',
+                ['message' => $e->getMessage()]
+            );
+
+            return $this->failServerError(
+                'Gagal mengambil data petugas atau memeriksa kelengkapan profil.'
+            );
+        }
     }
 
     /** POST /admin/petugas — membuat akun petugas baru. */
@@ -74,15 +135,19 @@ class AdminPetugasController extends ResourceController
         if ($username === '' || strlen($username) > 100 || $password === '' || $instansiId === false || !$instansiId) {
             return $this->failValidationErrors('Username, password, dan instansi wajib diisi dengan benar.');
         }
+
         if (strlen($password) < 8) {
             return $this->failValidationErrors('Password minimal 8 karakter.');
         }
+
         if (!in_array($status, ['Aktif', 'Nonaktif'], true)) {
             return $this->failValidationErrors('Status harus Aktif atau Nonaktif.');
         }
+
         if (!$this->instansiModel->find($instansiId)) {
             return $this->failValidationErrors('Instansi yang dipilih tidak ditemukan.');
         }
+
         if ($this->userModel->where('username', $username)->first()) {
             return $this->failResourceExists('Username sudah digunakan.');
         }
@@ -120,6 +185,7 @@ class AdminPetugasController extends ResourceController
         }
 
         $petugas = $this->userModel->where('role_id', 2)->find((int) $id);
+
         if (!$petugas) {
             return $this->failNotFound('Data petugas tidak ditemukan.');
         }
@@ -129,40 +195,50 @@ class AdminPetugasController extends ResourceController
 
         if (array_key_exists('username', $input)) {
             $username = trim((string) $input['username']);
+
             if ($username === '' || strlen($username) > 100) {
                 return $this->failValidationErrors('Username wajib diisi dan maksimal 100 karakter.');
             }
+
             $existing = $this->userModel
                 ->where('username', $username)
                 ->where('id !=', (int) $id)
                 ->first();
+
             if ($existing) {
                 return $this->failResourceExists('Username sudah digunakan akun lain.');
             }
+
             $data['username'] = $username;
         }
 
         if (array_key_exists('instansi_id', $input)) {
             $instansiId = filter_var($input['instansi_id'], FILTER_VALIDATE_INT);
+
             if ($instansiId === false || !$instansiId || !$this->instansiModel->find($instansiId)) {
                 return $this->failValidationErrors('Instansi yang dipilih tidak valid.');
             }
+
             $data['instansi_id'] = $instansiId;
         }
 
         if (array_key_exists('status', $input)) {
             $status = (string) $input['status'];
+
             if (!in_array($status, ['Aktif', 'Nonaktif'], true)) {
                 return $this->failValidationErrors('Status harus Aktif atau Nonaktif.');
             }
+
             $data['status'] = $status;
         }
 
         if (isset($input['password']) && $input['password'] !== '') {
             $password = (string) $input['password'];
+
             if (strlen($password) < 8) {
                 return $this->failValidationErrors('Password baru minimal 8 karakter.');
             }
+
             $data['password'] = password_hash($password, PASSWORD_DEFAULT);
         }
 
@@ -194,6 +270,7 @@ class AdminPetugasController extends ResourceController
         }
 
         $petugas = $this->userModel->where('role_id', 2)->find((int) $id);
+
         if (!$petugas) {
             return $this->failNotFound('Data petugas tidak ditemukan.');
         }

@@ -436,6 +436,16 @@
         cursor: not-allowed;
     }
 
+    /* PLACEHOLDER MODAL TAMBAH / EDIT GRUP */
+    #pkModalGrup input::placeholder,
+    #pkModalGrup textarea::placeholder,
+    #pkModalInstansi input::placeholder,
+    #pkModalInstansi textarea::placeholder {
+        color: #9ca3af;
+        font-style: italic;
+        opacity: 0.65;
+    }
+
     /* CHECKBOX INSTANSI */
     .pk-checks {
         display: grid;

@@ -7,6 +7,7 @@ use App\Models\SequenceAntreanModel;
 use App\Models\RiwayatLayananModel;
 use App\Models\RiwayatPanggilanModel;
 use App\Models\KuotaInstansiModel;
+use App\Libraries\KalenderApi;
 use CodeIgniter\Database\BaseConnection;
 use InvalidArgumentException;
 use RuntimeException;
@@ -20,11 +21,12 @@ class AntreanService
     protected RiwayatLayananModel $riwayatLayananModel;
     protected RiwayatPanggilanModel $riwayatPanggilanModel;
     protected KuotaInstansiModel $kuotaInstansiModel;
+    protected ?KalenderApi $kalenderApi = null;
 
     protected string $jamMulaiAmbil = '08:00:00';
-    protected string $jamSelesaiAmbil = '21:00:00';
+    protected string $jamSelesaiAmbil = '15:00:00';
     protected string $jamMulaiPelayanan = '08:00:00';
-    protected string $jamSelesaiPelayanan = '21:00:00';
+    protected string $jamSelesaiPelayanan = '16:00:00';
 
     private const KUOTA_BIASA_DEFAULT = 50;
     private const KUOTA_PRIORITAS_DEFAULT = 30;
@@ -41,9 +43,17 @@ class AntreanService
         $this->kuotaInstansiModel = new KuotaInstansiModel();
     }
 
-    public function ambilAntrean(int $instansiId, string $jenisAntrean, string $tanggal): array
-    {
+    public function ambilAntrean(
+        int $instansiId,
+        string $jenisAntrean,
+        string $tanggal,
+        string $nama,
+        string $noTelp
+    ): array {
         $jenisAntrean = strtoupper(trim($jenisAntrean));
+        $nama = trim($nama);
+        $noTelp = trim($noTelp);
+
         $hariIni = date('Y-m-d');
         $waktuAmbil = date('Y-m-d H:i:s');
         $booking = $tanggal !== $hariIni;
@@ -54,7 +64,30 @@ class AntreanService
         $this->validasiJamPengambilan($tanggal);
         $instansi = $this->validasiInstansi($instansiId);
 
+        // VALIDASI NAMA
+        if ($nama === '') {
+            throw new InvalidArgumentException('Nama lengkap wajib diisi.');
+        }
+
+        if (mb_strlen($nama) > 100) {
+            throw new InvalidArgumentException('Nama lengkap maksimal 100 karakter.');
+        }
+
+        // VALIDASI NOMOR TELEPON
+        if (!preg_match('/^\+?[0-9\s()-]+$/', $noTelp)) {
+            throw new InvalidArgumentException('Format nomor telepon tidak valid.');
+        }
+
+        $jumlahDigit = strlen(preg_replace('/\D/', '', $noTelp));
+
+        if ($jumlahDigit < 10 || $jumlahDigit > 15) {
+            throw new InvalidArgumentException(
+                'Nomor telepon harus terdiri dari 10 sampai 15 digit.'
+            );
+        }
+
         $this->db->transBegin();
+
         try {
             // Mengunci seluruh penerbitan tiket untuk tanggal pelayanan yang sama.
             $nomorAntrean = $this->generateNomorAntreanDalamTransaksi($tanggal);
@@ -63,8 +96,19 @@ class AntreanService
             $batas = $booking ? $kuota['kuota_booking'] : $kuota['kuota_layanan'];
             $terpakai = $this->getJumlahAntreanPerKategori($instansiId, $kategori, $tanggal);
 
+            log_message('error', 'DEBUG KUOTA ANTREAN: ' . json_encode([
+                'instansi_id' => $instansiId,
+                'tanggal_input' => $tanggal,
+                'hari_ini_php' => date('Y-m-d'),
+                'kategori' => $kategori,
+                'kuota' => $kuota,
+                'batas' => $batas,
+                'terpakai' => $terpakai,
+            ]));
+
             if ($terpakai >= $batas) {
                 $this->db->transRollback();
+
                 return [
                     'status' => false,
                     'message' => $booking
@@ -85,8 +129,11 @@ class AntreanService
                 'nomor_antrean' => $nomorAntrean,
                 'jenis_antrean' => $jenisAntrean,
                 'instansi_awal_id' => $instansiId,
+                'nama' => $nama,
+                'no_telp' => $noTelp,
                 'waktu_ambil' => $waktuAmbil,
             ], true);
+
             if (!$antreanId) {
                 throw new RuntimeException('Gagal membuat data antrean.');
             }
@@ -102,12 +149,15 @@ class AntreanService
                 'waktu_selesai' => null,
                 'keterangan' => $booking ? 'Booking antrean hari selanjutnya' : 'Antrean hari ini',
             ], true);
+
             if (!$riwayatLayananId) {
                 throw new RuntimeException('Gagal membuat riwayat layanan.');
             }
+
             if ($this->db->transStatus() === false) {
                 throw new RuntimeException('Gagal menyimpan data antrean dan riwayat layanan.');
             }
+
             $this->db->transCommit();
 
             return [
@@ -121,6 +171,8 @@ class AntreanService
                     'jenis_antrean' => $jenisAntrean,
                     'instansi_id' => $instansiId,
                     'instansi' => $instansi['nama_instansi'],
+                    'nama' => $nama,
+                    'no_telp' => $noTelp,
                     'waktu_ambil' => $waktuAmbil,
                 ],
             ];
@@ -224,46 +276,42 @@ class AntreanService
         ];
     }
 
-    // Kompatibilitas kode lama. Bukan pembatas tiket pada ambilAntrean().
-    public function getKuotaInstansiByJenis(int $instansiId, string $jenisAntrean, ?string $tanggal = null): int
-    {
-        $jenisAntrean = strtoupper(trim($jenisAntrean));
-        $kuota = $this->getKuotaInstansi($instansiId, $tanggal);
-        return match ($jenisAntrean) {
-            'BIASA' => $kuota['kuota_biasa'],
-            'PRIORITAS' => $kuota['kuota_prioritas'],
-            default => throw new InvalidArgumentException('Jenis antrean tidak valid.'),
-        };
-    }
-
-    // Dipertahankan agar pemanggil lama tidak rusak.
-    public function setKuotaInstansi(int $instansiId, int $kuotaBiasa, int $kuotaPrioritas, ?string $tanggal = null): array
+    public function setKuotaInstansi(int $instansiId, int $kuotaLayanan, int $kuotaBooking, ?string $tanggal = null): array
     {
         if ($instansiId < 1) {
             throw new InvalidArgumentException('Instansi tidak valid.');
         }
+
         $this->validasiInstansi($instansiId);
-        if ($kuotaBiasa < 1 || $kuotaPrioritas < 1) {
-            throw new InvalidArgumentException('Kuota biasa dan prioritas minimal 1 tiket.');
+
+        if ($kuotaLayanan < 1 || $kuotaBooking < 1) {
+            throw new InvalidArgumentException('Kuota layanan dan booking minimal 1 tiket.');
         }
+
         $tanggal ??= date('Y-m-d');
         $this->validasiTanggalAntrean($tanggal);
-        $data = $this->kuotaInstansiModel->where('instansi_id', $instansiId)
-            ->where('tanggal', $tanggal)->first();
+
+        $data = $this->kuotaInstansiModel
+            ->where('instansi_id', $instansiId)
+            ->where('tanggal', $tanggal)
+            ->first();
+
         $payload = [
             'instansi_id' => $instansiId,
             'tanggal' => $tanggal,
-            'kuota_biasa' => $kuotaBiasa,
-            'kuota_prioritas' => $kuotaPrioritas,
+            'kuota_layanan' => $kuotaLayanan,
+            'kuota_booking' => $kuotaBooking,
         ];
+
         if ($data) {
             $this->kuotaInstansiModel->update($data['id'], [
-                'kuota_biasa' => $kuotaBiasa,
-                'kuota_prioritas' => $kuotaPrioritas,
+                'kuota_layanan' => $kuotaLayanan,
+                'kuota_booking' => $kuotaBooking,
             ]);
         } else {
             $this->kuotaInstansiModel->insert($payload);
         }
+
         return $payload;
     }
 
@@ -293,13 +341,46 @@ class AntreanService
 
     protected function validasiHariPelayanan(string $tanggal): void
     {
+        // 1. Pemeriksaan akhir pekan
         if ((int) date('N', strtotime($tanggal)) >= 6) {
-            throw new RuntimeException('Tanggal tersebut bukan hari pelayanan.');
+            throw new RuntimeException(
+                'Tanggal tersebut bukan hari pelayanan.'
+            );
         }
-        $libur = $this->db->table('hari_libur')->where('tanggal', $tanggal)->get()->getRowArray();
-        if ($libur) {
-            $keterangan = !empty($libur['keterangan']) ? ' (' . $libur['keterangan'] . ')' : '';
-            throw new RuntimeException('Tanggal tersebut merupakan hari libur' . $keterangan . '.');
+
+        // 2. Pemeriksaan libur khusus MPP dari database lokal
+        $liburMpp = $this->db->table('hari_libur')
+            ->where('tanggal', $tanggal)
+            ->get()
+            ->getRowArray();
+
+        if ($liburMpp) {
+            $keterangan = !empty($liburMpp['keterangan'])
+                ? ' (' . $liburMpp['keterangan'] . ')'
+                : '';
+
+            throw new RuntimeException(
+                'Tanggal tersebut merupakan hari libur MPP' . $keterangan . '.'
+            );
+        }
+
+        // 3. Pemeriksaan libur nasional dan cuti bersama dari Device 2
+        $tahun = (int) date('Y', strtotime($tanggal));
+
+        $dataKalender = $this->kalenderApi()->getHariLibur($tahun);
+
+        foreach ($dataKalender as $libur) {
+            if (
+                ($libur['tanggal'] ?? null) === $tanggal &&
+                (int) ($libur['status_aktif'] ?? 0) === 1
+            ) {
+                $namaLibur = $libur['nama_hari_libur']
+                    ?? 'Hari libur nasional atau cuti bersama';
+
+                throw new RuntimeException(
+                    'Tanggal tersebut merupakan hari libur: ' . $namaLibur . '.'
+                );
+            }
         }
     }
 
@@ -332,6 +413,11 @@ class AntreanService
         }
 
         return $instansi;
+    }
+
+    protected function kalenderApi(): KalenderApi
+    {
+        return $this->kalenderApi ??= new KalenderApi();
     }
     
 }

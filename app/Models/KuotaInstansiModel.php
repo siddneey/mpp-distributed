@@ -14,12 +14,6 @@ class KuotaInstansiModel extends Model
     protected $allowedFields = [
         'instansi_id',
         'tanggal',
-
-        // Kompatibilitas data lama
-        'kuota_biasa',
-        'kuota_prioritas',
-
-        // Pengaturan kuota petugas
         'kuota_layanan',
         'kuota_booking',
     ];

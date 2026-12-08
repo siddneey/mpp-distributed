@@ -729,6 +729,13 @@
     border-top: 1px solid var(--border);
 }
 
+#modalTambah input::placeholder,
+#modalTambah textarea::placeholder {
+    color: #9ca3af;
+    font-style: italic;
+    opacity: 0.65;
+}
+
 .btn-modal-cancel {
     border: 1px solid var(--border);
     background: white;

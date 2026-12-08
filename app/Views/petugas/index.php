@@ -565,6 +565,11 @@ $namaInstansi = (string) ($namaInstansi ?? 'Instansi tidak ditemukan');
             color: #6941c6;
         }
 
+        .tag-transfer {
+            background: #e0efff;
+            color: #175cd3;
+        }
+
         .stats {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -1740,25 +1745,32 @@ function render() {
         !aktif || sibuk
     );
 
-    el('waitingList').innerHTML = menunggu.length
-        ? menunggu.map(a => `
-            <div class="waiting-item">
-                <div class="waiting-info">
-                    <div class="wait-number">
-                        ${escapeHTML(nomor(a))}
+ el('waitingList').innerHTML = menunggu.length
+    ? menunggu.map(a => `
+        <div class="waiting-item">
+            <div class="waiting-info">
+                <div class="wait-number">
+                    ${escapeHTML(nomor(a))}
+                </div>
+
+                <div>
+                    <div class="wait-name">
+                        ${escapeHTML(layanan(a))}
                     </div>
 
-                    <div>
-                        <div class="wait-name">
-                            ${escapeHTML(layanan(a))}
-                        </div>
-
-                        <div class="wait-time">
-                            Terdaftar
-                            ${escapeHTML(waktu(a.waktu_masuk))}
-                        </div>
+                    <div class="wait-time">
+                        Terdaftar
+                        ${escapeHTML(waktu(a.waktu_masuk))}
                     </div>
                 </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                ${a.nama_instansi_asal ? `
+                    <span class="tag tag-transfer">
+                        Diteruskan oleh ${escapeHTML(a.nama_instansi_asal)}
+                    </span>
+                ` : ''}
 
                 <span class="tag ${
                     jenis(a) === 'Prioritas'
@@ -1768,8 +1780,9 @@ function render() {
                     ${escapeHTML(jenis(a))}
                 </span>
             </div>
-        `).join('')
-        : '<div class="empty">Tidak ada antrean menunggu.</div>';
+        </div>
+    `).join('')
+    : '<div class="empty">Tidak ada antrean menunggu.</div>';
 
     el('historyList').innerHTML = riwayat.length
         ? riwayat.map(a => `

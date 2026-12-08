@@ -400,7 +400,16 @@ private function mulaiSuaraKelompok(
                 ->where('rl.instansi_id', $instansiId)
                 ->where('rl.status_layanan', 'MENUNGGU')
                 ->where('a.tanggal_antrean', date('Y-m-d'))
-                ->orderBy('a.jenis_antrean', 'DESC')
+               ->orderBy(
+                    "CASE
+                        WHEN rl.diteruskan_dari_id IS NULL
+                            AND a.jenis_antrean = 'PRIORITAS'
+                        THEN 1
+                        ELSE 0
+                    END",
+                    'DESC',
+                    false
+                )
                 ->orderBy('rl.waktu_masuk', 'ASC')
                 ->orderBy('rl.id', 'ASC')
                 ->get()
@@ -864,54 +873,82 @@ private function mulaiSuaraKelompok(
             )
             ->join('antrean a', 'a.id = rl.antrean_id')
             ->where('rl.instansi_id', (int) $user['instansi_id'])
-            ->where('a.tanggal_antrean', date('Y-m-d'))
-            ->orderBy('rl.waktu_masuk', 'ASC')
-            ->get()
-            ->getResultArray();
-    }
-
- 
-public function getAntreanSedangDilayani(
-    int $instansiId
-): array {
-    return $this->db->table('riwayat_layanan rl')
-        ->select([
-            'rl.*',
-            'a.nomor_antrean',
-            'a.tanggal_antrean',
-            'a.jenis_antrean',
-            'i.nama_instansi',
-        ])
-        ->join('antrean a', 'a.id = rl.antrean_id')
-        ->join('instansi i', 'i.id = rl.instansi_id', 'left')
-        ->where('rl.instansi_id', $instansiId)
-        ->where('a.tanggal_antrean', date('Y-m-d'))
-        ->whereIn(
-            'rl.status_layanan',
-            ['DIPANGGIL', 'DILAYANI']
-        )
-        ->get()
-        ->getResultArray();
-}
-
-    public function getAntreanSelanjutnya(
-        int $instansiId
-    ): array {
-        return $this->db->table('riwayat_layanan rl')
-            ->select(
-                'rl.*, a.nomor_antrean, a.tanggal_antrean, a.jenis_antrean'
-            )
-            ->join('antrean a', 'a.id = rl.antrean_id')
-            ->where('rl.instansi_id', $instansiId)
-            ->where('a.tanggal_antrean', date('Y-m-d'))
-            ->where('rl.status_layanan', 'MENUNGGU')
-            ->orderBy('a.jenis_antrean', 'DESC')
+                ->where('a.tanggal_antrean', date('Y-m-d'))
+                ->orderBy(
+                    "CASE
+                        WHEN rl.diteruskan_dari_id IS NULL
+                            AND a.jenis_antrean = 'PRIORITAS'
+                        THEN 1
+                        ELSE 0
+                    END",
+                    'DESC',
+                    false
+                )
             ->orderBy('rl.waktu_masuk', 'ASC')
             ->orderBy('rl.id', 'ASC')
             ->get()
             ->getResultArray();
     }
 
+ 
+    public function getAntreanSedangDilayani(
+        int $instansiId
+    ): array {
+        return $this->db->table('riwayat_layanan rl')
+            ->select([
+                'rl.*',
+                'a.nomor_antrean',
+                'a.tanggal_antrean',
+                'a.jenis_antrean',
+                'i.nama_instansi',
+            ])
+            ->join('antrean a', 'a.id = rl.antrean_id')
+            ->join('instansi i', 'i.id = rl.instansi_id', 'left')
+            ->where('rl.instansi_id', $instansiId)
+            ->where('a.tanggal_antrean', date('Y-m-d'))
+            ->whereIn(
+                'rl.status_layanan',
+                ['DIPANGGIL', 'DILAYANI']
+            )
+            ->get()
+            ->getResultArray();
+    }
+
+    public function getAntreanSelanjutnya(
+        int $instansiId
+    ): array {
+        return $this->db->table('riwayat_layanan rl')
+            ->select(
+                'rl.*, 
+                a.nomor_antrean, 
+                a.tanggal_antrean, 
+                a.jenis_antrean,
+                asal.nama_instansi AS nama_instansi_asal'
+            )
+            ->join('antrean a', 'a.id = rl.antrean_id')
+            ->join(
+                'instansi asal',
+                'asal.id = rl.diteruskan_dari_id',
+                'left'
+            )
+            ->where('rl.instansi_id', $instansiId)
+            ->where('a.tanggal_antrean', date('Y-m-d'))
+            ->where('rl.status_layanan', 'MENUNGGU')
+            ->orderBy(
+                "CASE
+                    WHEN rl.diteruskan_dari_id IS NULL
+                        AND a.jenis_antrean = 'PRIORITAS'
+                    THEN 1
+                    ELSE 0
+                END",
+                'DESC',
+                false
+            )
+            ->orderBy('rl.waktu_masuk', 'ASC')
+            ->orderBy('rl.id', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
     public function getAntreanMenunggu(
         int $instansiId
     ): array {

@@ -278,7 +278,7 @@
 
     .petugas-table {
         width: 100%;
-        min-width: 950px;
+        min-width: 1050px;
         border-collapse: separate;
         border-spacing: 0;
         font-size: 13px;
@@ -313,7 +313,7 @@
 
     .petugas-table th:last-child,
     .petugas-table td:last-child {
-        width: 112px;
+        width: 110px;
         text-align: center;
     }
 
@@ -322,7 +322,8 @@
     }
 
     .petugas-table td:nth-child(4),
-    .petugas-table td:nth-child(5) {
+    .petugas-table td:nth-child(5),
+    .petugas-table td:nth-child(6) {
         text-align: center;
     }
 
@@ -405,6 +406,54 @@
         white-space: nowrap;
     }
 
+    /* Status Profil */
+    .profile-status {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .profile-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 9px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .profile-badge.complete {
+        background: #eaf7ef;
+        color: var(--green);
+    }
+
+    .profile-badge.incomplete {
+        background: #fff0ef;
+        color: var(--red);
+    }
+
+    /* Link Lengkapi Profil / Edit Profil */
+    .profile-link {
+        display: inline-block;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--navy);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+
+    .profile-link:hover {
+        color: #3976b8;
+    }
+
     /* Heading tabel */
     .petugas-table-head {
         display: flex;
@@ -465,6 +514,89 @@
         border-color: #c62828;
         background: #c62828;
         color: #fff;
+    }
+
+    /* Modal Profil Petugas */
+    #modalProfilPetugas .modal-content {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 0;
+        border-radius: 9px;
+    }
+
+    #modalProfilPetugas .modal-header {
+        padding: 16px 20px;
+        border-bottom: none;
+        background: var(--navy);
+        color: #fff;
+    }
+
+    #modalProfilPetugas .modal-title {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    #modalProfilPetugas .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    #modalProfilPetugas #formProfilPetugas {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        width: 100%;
+    }
+
+    #modalProfilPetugas .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 22px;
+    }
+
+    #modalProfilPetugas .form-label {
+        margin-bottom: 6px;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    #modalProfilPetugas .form-control,
+    #modalProfilPetugas .form-select {
+        min-height: 40px;
+        border-color: var(--border);
+        border-radius: 7px;
+        font-size: 13px;
+    }
+
+    #modalProfilPetugas textarea.form-control {
+        min-height: 88px;
+        resize: vertical;
+    }
+
+    #modalProfilPetugas .form-control:focus,
+    #modalProfilPetugas .form-select:focus {
+        border-color: var(--navy);
+        box-shadow: 0 0 0 3px rgba(16, 35, 63, 0.08);
+    }
+
+    #modalProfilPetugas .modal-footer {
+        display: flex;
+        flex-shrink: 0;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 13px 20px;
+        border-top: 1px solid var(--border);
+        background: #fff;
+    }
+
+    #modalProfilPetugas .profile-section-title {
+        margin: 2px 0 14px;
+        color: var(--navy);
+        font-size: 13px;
+        font-weight: 700;
     }
 
     /* Empty state */
@@ -572,7 +704,7 @@
         font-size: 12px;
     }
 
-    /* Modal */
+    /* Modal Tambah/Edit Petugas */
     #modalPetugas .modal-content {
         overflow: hidden;
         border: 0;
@@ -903,6 +1035,7 @@
                         <th>Instansi</th>
                         <th>Role</th>
                         <th>Status</th>
+                        <th>Profil</th>
                         <th>Login Terakhir</th>
                         <th width="110">Aksi</th>
                     </tr>
@@ -910,7 +1043,7 @@
 
                 <tbody id="petugasTableBody">
                     <tr id="loadingRow">
-                        <td colspan="7" class="text-center py-4">
+                        <td colspan="8" class="text-center py-4">
                             Memuat data petugas...
                         </td>
                     </tr>
@@ -1063,6 +1196,93 @@
     </div>
 </div>
 
+<!-- MODAL PROFIL PETUGAS - DATA DISIMPAN DI NODE 2 -->
+<div class="modal fade" id="modalProfilPetugas" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-1">Profil Petugas</h5>
+                    <small id="profilUsername" class="text-white-50"></small>
+                </div>
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+
+            <form id="formProfilPetugas">
+                <div class="modal-body">
+                    <input type="hidden" id="profilPetugasId">
+
+                    <div id="profilError" class="alert alert-danger d-none"></div>
+
+                    <div class="mb-3">
+                        <label for="profilNamaLengkap" class="form-label">Nama Lengkap</label>
+                        <input type="text" class="form-control" id="profilNamaLengkap"
+                            maxlength="150" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="profilAlamat" class="form-label">Alamat</label>
+                        <textarea class="form-control" id="profilAlamat"
+                            rows="3" required></textarea>
+                    </div>
+
+                    <hr>
+                    <h6 class="profile-section-title">Wilayah Domisili</h6>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="profilProvinsi" class="form-label">Provinsi</label>
+                            <select id="profilProvinsi" class="form-select" required>
+                                <option value="">Memuat provinsi...</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="profilKabupaten" class="form-label">Kabupaten/Kota</label>
+                            <select id="profilKabupaten" class="form-select" required disabled>
+                                <option value="">Pilih provinsi terlebih dahulu</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="profilKecamatan" class="form-label">Kecamatan</label>
+                            <select id="profilKecamatan" class="form-select" required disabled>
+                                <option value="">Pilih kabupaten/kota terlebih dahulu</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="profilKelurahan" class="form-label">Kelurahan/Desa</label>
+                            <select id="profilKelurahan" class="form-select" required disabled>
+                                <option value="">Pilih kecamatan terlebih dahulu</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal"
+                    >
+                        Batal
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-save"
+                        id="btnSimpanProfil"
+                    >
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -1172,9 +1392,14 @@
         }
 
         if (!response.ok || data.status === false) {
-            throw new Error(
-                data.message || `Permintaan gagal (${response.status}).`
-            );
+            const errorMessage =
+                data.message ||
+                data.messages?.error ||
+                data.messages?.username ||
+                data.messages?.password ||
+                `Permintaan gagal ${response.status}`;
+
+            throw new Error(errorMessage);
         }
 
         return data;
@@ -1244,7 +1469,7 @@
 
         tableBody.innerHTML = `
             <tr>
-                <td colspan="7">
+                <td colspan="8">
                     <div class="empty-content">
                         <i class="bi bi-person-x"></i>
                         <strong>${title}</strong>
@@ -1313,6 +1538,12 @@
                 ? escapeHtml(item.last_login)
                 : 'Belum pernah login';
 
+            // Status profil diterima dari API admin/petugas.
+            const profilLengkap =
+                item.profil_lengkap === true ||
+                item.profil_lengkap === 1 ||
+                item.profil_lengkap === '1';
+
             const jsonData = escapeHtml(JSON.stringify({
                 id: item.id,
                 username: item.username,
@@ -1354,6 +1585,23 @@
                             <i class="bi bi-circle-fill"></i>
                             ${statusText}
                         </span>
+                    </td>
+
+                    <td>
+                        <div class="profile-status">
+                            <span class="profile-badge ${profilLengkap ? 'complete' : 'incomplete'}">
+                                ${profilLengkap ? 'Lengkap' : 'Belum Lengkap'}
+                            </span>
+
+                            <button
+                                type="button"
+                                class="profile-link"
+                                data-profile-id="${escapeHtml(item.id)}"
+                                data-profile-username="${username}"
+                            >
+                                ${profilLengkap ? 'Edit Profil' : 'Lengkapi Profil'}
+                            </button>
+                        </div>
                     </td>
 
                     <td>
@@ -1488,7 +1736,7 @@
     async function loadPetugas() {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center py-4">
+                <td colspan="8" class="text-center py-4">
                     Memuat data petugas...
                 </td>
             </tr>
@@ -1529,7 +1777,7 @@
         } catch (error) {
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="7" class="text-center py-4 text-danger">
+                    <td colspan="8" class="text-center py-4 text-danger">
                         ${escapeHtml(error.message)}
 
                         <button
@@ -1757,6 +2005,16 @@
     ======================================== */
 
     tableBody.addEventListener('click', event => {
+        const profileButton = event.target.closest('[data-profile-id]');
+
+        if (profileButton) {
+            bukaProfilPetugas(
+                profileButton.dataset.profileId,
+                profileButton.dataset.profileUsername
+            );
+            return;
+        }
+
         const editButton = event.target.closest('[data-edit]');
 
         if (editButton) {
@@ -1806,6 +2064,296 @@
 
             renderRows();
         });
+
+    /* =========================================================
+       PROFIL PETUGAS - DATABASE NODE 2 VIA CI4
+    ========================================================= */
+
+    const profilBaseUrl = <?= json_encode(site_url('admin/profil-petugas')) ?>;
+    const wilayahBaseUrl = <?= json_encode(site_url('admin/wilayah')) ?>;
+    const modalProfilElement = document.getElementById('modalProfilPetugas');
+    const modalProfil = window.bootstrap?.Modal
+        ? window.bootstrap.Modal.getOrCreateInstance(modalProfilElement)
+        : null;
+
+    const profilFields = {
+        provinsi: document.getElementById('profilProvinsi'),
+        kabupaten: document.getElementById('profilKabupaten'),
+        kecamatan: document.getElementById('profilKecamatan'),
+        kelurahan: document.getElementById('profilKelurahan'),
+    };
+
+    function resetWilayahSelect(select, placeholder, disabled = true) {
+        select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+        select.disabled = disabled;
+    }
+
+    async function profilRequest(url, method = 'GET', body = null) {
+        const headers = { 'Accept': 'application/json' };
+
+        if (body !== null) {
+            headers['Content-Type'] = 'application/json';
+        }
+
+        if (csrfHashValue) {
+            headers[csrfHeaderName] = csrfHashValue;
+        }
+
+        const response = await fetch(url, {
+            method,
+            headers,
+            body: body !== null ? JSON.stringify(body) : undefined,
+            credentials: 'same-origin'
+        });
+
+        const newHash = response.headers.get('X-CSRF-TOKEN');
+
+        if (newHash) {
+            csrfHashValue = newHash;
+        }
+
+        const result = await response.json().catch(() => ({}));
+
+        if (result.csrfHash) {
+            csrfHashValue = result.csrfHash;
+        }
+
+        if (!response.ok || result.status === false) {
+            throw new Error(result.message || `Permintaan gagal (${response.status}).`);
+        }
+
+        return result;
+    }
+
+    function isiSelectWilayah(select, rows, idField, nameField, placeholder, selected = '') {
+        select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+
+        rows.forEach(row => {
+            const option = document.createElement('option');
+            option.value = row[idField];
+            option.textContent = row[nameField];
+
+            if (String(row[idField]) === String(selected)) {
+                option.selected = true;
+            }
+
+            select.appendChild(option);
+        });
+
+        select.disabled = false;
+    }
+
+    async function muatProvinsi(selected = '') {
+        const result = await profilRequest(`${wilayahBaseUrl}/provinsi`);
+
+        isiSelectWilayah(
+            profilFields.provinsi,
+            result.data,
+            'id_provinsi',
+            'nama_provinsi',
+            'Pilih Provinsi',
+            selected
+        );
+    }
+
+    async function muatKabupaten(idProvinsi, selected = '') {
+        resetWilayahSelect(profilFields.kabupaten, 'Memuat kabupaten/kota...');
+        resetWilayahSelect(profilFields.kecamatan, 'Pilih kabupaten/kota terlebih dahulu');
+        resetWilayahSelect(profilFields.kelurahan, 'Pilih kecamatan terlebih dahulu');
+
+        if (!idProvinsi) return;
+
+        const result = await profilRequest(
+            `${wilayahBaseUrl}/kabupaten-kota/${encodeURIComponent(idProvinsi)}`
+        );
+
+        isiSelectWilayah(
+            profilFields.kabupaten,
+            result.data,
+            'id_kabupaten_kota',
+            'nama_kabupaten_kota',
+            'Pilih Kabupaten/Kota',
+            selected
+        );
+    }
+
+    async function muatKecamatan(idKabupaten, selected = '') {
+        resetWilayahSelect(profilFields.kecamatan, 'Memuat kecamatan...');
+        resetWilayahSelect(profilFields.kelurahan, 'Pilih kecamatan terlebih dahulu');
+
+        if (!idKabupaten) return;
+
+        const result = await profilRequest(
+            `${wilayahBaseUrl}/kecamatan/${encodeURIComponent(idKabupaten)}`
+        );
+
+        isiSelectWilayah(
+            profilFields.kecamatan,
+            result.data,
+            'id_kecamatan',
+            'nama_kecamatan',
+            'Pilih Kecamatan',
+            selected
+        );
+    }
+
+    async function muatKelurahan(idKecamatan, selected = '') {
+        resetWilayahSelect(profilFields.kelurahan, 'Memuat kelurahan/desa...');
+
+        if (!idKecamatan) return;
+
+        const result = await profilRequest(
+            `${wilayahBaseUrl}/kelurahan-desa/${encodeURIComponent(idKecamatan)}`
+        );
+
+        isiSelectWilayah(
+            profilFields.kelurahan,
+            result.data,
+            'id_kelurahan_desa',
+            'nama_kelurahan_desa',
+            'Pilih Kelurahan/Desa',
+            selected
+        );
+    }
+
+    async function bukaProfilPetugas(id, username) {
+        const form = document.getElementById('formProfilPetugas');
+        form.reset();
+
+        document.getElementById('profilPetugasId').value = id;
+        document.getElementById('profilUsername').textContent = `Username: ${username}`;
+        document.getElementById('profilError').classList.add('d-none');
+
+        resetWilayahSelect(profilFields.provinsi, 'Memuat provinsi...', true);
+        resetWilayahSelect(profilFields.kabupaten, 'Pilih provinsi terlebih dahulu');
+        resetWilayahSelect(profilFields.kecamatan, 'Pilih kabupaten/kota terlebih dahulu');
+        resetWilayahSelect(profilFields.kelurahan, 'Pilih kecamatan terlebih dahulu');
+
+        if (!modalProfil) {
+            alert('Modal tidak bisa dibuka. Periksa Bootstrap JavaScript di layouts/admin.');
+            return;
+        }
+
+        modalProfil.show();
+
+        const saveButton = document.getElementById('btnSimpanProfil');
+        saveButton.disabled = true;
+
+        try {
+            const [profilResult] = await Promise.all([
+                profilRequest(`${profilBaseUrl}/${encodeURIComponent(id)}`),
+                muatProvinsi()
+            ]);
+
+            const profil = profilResult.data.profil;
+
+            if (profil) {
+                document.getElementById('profilNamaLengkap').value =
+                    profil.nama_lengkap || '';
+
+                document.getElementById('profilAlamat').value =
+                    profil.alamat || '';
+
+                await muatProvinsi(profil.id_provinsi);
+                await muatKabupaten(
+                    profil.id_provinsi,
+                    profil.id_kabupaten_kota
+                );
+
+                await muatKecamatan(
+                    profil.id_kabupaten_kota,
+                    profil.id_kecamatan
+                );
+
+                await muatKelurahan(
+                    profil.id_kecamatan,
+                    profil.id_kelurahan_desa
+                );
+            }
+        } catch (error) {
+            const box = document.getElementById('profilError');
+            box.textContent = error.message;
+            box.classList.remove('d-none');
+        } finally {
+            saveButton.disabled = false;
+        }
+    }
+
+    profilFields.provinsi.addEventListener('change', () => {
+        muatKabupaten(profilFields.provinsi.value).catch(showProfilError);
+    });
+
+    profilFields.kabupaten.addEventListener('change', () => {
+        muatKecamatan(profilFields.kabupaten.value).catch(showProfilError);
+    });
+
+    profilFields.kecamatan.addEventListener('change', () => {
+        muatKelurahan(profilFields.kecamatan.value).catch(showProfilError);
+    });
+
+    function showProfilError(error) {
+        const box = document.getElementById('profilError');
+        box.textContent = error.message || 'Gagal memuat referensi wilayah.';
+        box.classList.remove('d-none');
+    }
+
+    document.getElementById('formProfilPetugas').addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const form = event.currentTarget;
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const id = document.getElementById('profilPetugasId').value;
+        const button = document.getElementById('btnSimpanProfil');
+        const errorBox = document.getElementById('profilError');
+
+        const payload = {
+            nama_lengkap: document.getElementById('profilNamaLengkap').value.trim(),
+            alamat: document.getElementById('profilAlamat').value.trim(),
+            id_provinsi: Number(profilFields.provinsi.value),
+            id_kabupaten_kota: Number(profilFields.kabupaten.value),
+            id_kecamatan: Number(profilFields.kecamatan.value),
+            id_kelurahan_desa: Number(profilFields.kelurahan.value),
+        };
+
+        button.disabled = true;
+
+        button.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            Menyimpan...
+        `;
+
+        errorBox.classList.add('d-none');
+
+        try {
+            const result = await profilRequest(
+                `${profilBaseUrl}/${encodeURIComponent(id)}`,
+                'POST',
+                payload
+            );
+
+            modalProfil?.hide();
+
+            // Muat ulang data agar status profil pada tabel ikut diperbarui.
+            await loadPetugas();
+
+            alert(result.message || 'Profil petugas berhasil disimpan.');
+        } catch (error) {
+            errorBox.textContent = error.message;
+            errorBox.classList.remove('d-none');
+        } finally {
+            button.disabled = false;
+
+            button.innerHTML = `
+                <i class="bi bi-check-lg"></i>
+                Simpan
+            `;
+        }
+    });
 
     /* ========================================
        INISIALISASI
