@@ -1,0 +1,26 @@
+{
+  "name": "mpp-distributed",
+  "version": "1.0.0",
+  "description": "Aplikasi **Sistem Antrean Mal Pelayanan Publik (MPP) Kota Tangerang** merupakan aplikasi berbasis web yang dikembangkan untuk mendukung pengelolaan antrean dan pemantauan pelayanan pada instansi yang tergabung dalam Mal Pelayanan Publik Kota Tangerang.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siddneey/mpp-distributed.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/siddneey/mpp-distributed/issues"
+  },
+  "homepage": "https://github.com/siddneey/mpp-distributed#readme",
+  "devDependencies": {
+    "cypress": "^16.6.0"
+  }
+}

@@ -810,6 +810,129 @@
             margin-bottom: 0;
         }
 
+        /* KEYBOARD VIRTUAL KIOSK */
+        .virtual-keyboard {
+            display: none;
+            margin-top: 14px;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #eef2f7;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .virtual-keyboard.show {
+            display: block;
+        }
+
+        .virtual-keyboard-keys {
+            display: grid;
+            grid-template-columns: repeat(20, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        /* Keyboard huruf: setiap tombol huruf mengambil 2 kolom */
+        .virtual-keyboard:not(.numeric) .virtual-key {
+            grid-column: span 2;
+        }
+
+        /* Tombol Spasi lebih lebar, Delete tetap di sisi paling kanan */
+        .virtual-keyboard:not(.numeric) .virtual-key.space {
+            grid-column: span 4;
+        }
+
+        .virtual-keyboard:not(.numeric) .virtual-key.backspace {
+            grid-column: span 2;
+        }
+
+        .virtual-keyboard:not(.numeric) .virtual-key-spacer {
+            grid-column: span 1;
+        }
+
+        .virtual-keyboard.numeric .virtual-keyboard-keys {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            max-width: 390px;
+            margin: 0 auto;
+        }
+
+        .virtual-key {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 43px;
+            padding: 7px 4px;
+            border: 1px solid #d4dce6;
+            border-radius: 7px;
+            background: #fff;
+            color: #17365d;
+            font-size: 14px;
+            font-weight: 650;
+            box-shadow: 0 2px 0 #d4dce6;
+            touch-action: manipulation;
+        }
+
+        .virtual-key:active {
+            transform: translateY(1px);
+            box-shadow: none;
+            background: #e4eaf2;
+        }
+
+        .virtual-key.space {
+            background: #e9eef5;
+            border-color: #d4dce6;
+            color: #17365d;
+            box-shadow: 0 2px 0 #d4dce6;
+            font-size: 12px;
+        }
+
+        .virtual-key.backspace {
+            background: #fce8e8;
+            border-color: #f2caca;
+            color: #b42318;
+            box-shadow: 0 2px 0 #edc5c5;
+            font-size: 20px;
+        }
+
+        .virtual-key.backspace i {
+            line-height: 1;
+        }
+
+        .virtual-keyboard.numeric .virtual-key {
+            min-height: 49px;
+            font-size: 19px;
+        }
+
+        .virtual-keyboard.numeric .virtual-key.backspace {
+            font-size: 21px;
+        }
+
+        .virtual-key-spacer {
+            min-height: 1px;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        @media (max-width: 575px) {
+            .virtual-keyboard {
+                padding: 9px;
+            }
+
+            .virtual-keyboard-keys {
+                gap: 5px;
+            }
+
+            .virtual-key {
+                min-height: 40px;
+                font-size: 13px;
+            }
+
+            .virtual-keyboard.numeric .virtual-key {
+                min-height: 46px;
+            }
+        }
+
         /* Placeholder dibuat seperti teks contoh pengisian */
         #modalValidasi input::placeholder,
         #modalValidasi textarea::placeholder {
@@ -1573,25 +1696,29 @@
                             <span class="selected-instansi-jenis" id="jenisAntreanDataPemohon">-</span>
                         </div>
 
-                        <div class="queue-title">Masukkan data pemohon</div>
+                        <div class="queue-title">MASUKKAN DATA PEMOHON</div>
 
                         <div class="data-pemohon-group">
                             <label for="inputNama" class="data-pemohon-label">Nama Lengkap</label>
                             <input type="text" id="inputNama" class="data-pemohon-input"
-                                maxlength="100" autocomplete="name"
+                                maxlength="100" inputmode="none" autocomplete="off"
                                 placeholder="Masukkan nama lengkap">
                         </div>
 
                         <div class="data-pemohon-group">
-                            <label for="inputNoTelp" class="data-pemohon-label">Nomor Telepon / WhatsApp</label>
-                            <input type="tel" id="inputNoTelp" class="data-pemohon-input"
-                                maxlength="20" inputmode="tel" autocomplete="tel"
-                                placeholder="Contoh: 081234567890">
+                            <label for="inputNoTelp" class="data-pemohon-label">Nomor Telepon Aktif</label>
+                            <input type="text" id="inputNoTelp" class="data-pemohon-input"
+                                maxlength="13" inputmode="none" autocomplete="off"
+                                placeholder="Contoh: 08xxxxxxxx">
+                        </div>
+
+                        <div class="virtual-keyboard" id="virtualKeyboard" aria-label="Keyboard virtual">
+                            <div class="virtual-keyboard-keys" id="virtualKeyboardKeys"></div>
                         </div>
 
                         <div class="error-message" id="errorDataPemohon">
                             <i class="bi bi-exclamation-circle me-1"></i>
-                            Nama wajib diisi dan nomor telepon harus terdiri dari 10–15 digit.
+                            Nama hanya boleh berisi huruf dan spasi. Nomor telepon harus diawali 08 dan terdiri dari 10–13 angka.
                         </div>
                     </div>
                 </div>
@@ -1799,7 +1926,7 @@
         function perbaruiTombolAmbil() {
             const jenisDipilih = ['BIASA', 'PRIORITAS'].includes(jenisAntrean);
             const bolehLanjut = kuotaBolehDiambil && jenisDipilih;
-            const namaValid = namaInput.trim().length > 0 && namaInput.trim().length <= 100;
+            const namaValid = validasiNama(namaInput);
             const noTelpValid = validasiNoTelp(noTelpInput);
 
             document.getElementById('btnSelanjutnya').disabled = !bolehLanjut;
@@ -1822,6 +1949,8 @@
             document.getElementById('btnKembali').classList.toggle('d-none', !dataPemohon);
             document.getElementById('btnAmbilNomor').classList.toggle('d-none', !dataPemohon);
 
+            if (!dataPemohon) sembunyikanKeyboardVirtual();
+
             if (dataPemohon) {
                 document.getElementById('namaInstansiDataPemohon').textContent = instansiNama || '-';
                 document.getElementById('jenisAntreanDataPemohon').textContent =
@@ -1837,6 +1966,7 @@
             document.getElementById('inputNama').value = '';
             document.getElementById('inputNoTelp').value = '';
             document.getElementById('errorDataPemohon').style.display = 'none';
+            sembunyikanKeyboardVirtual();
             perbaruiTombolAmbil();
         }
 
@@ -1858,22 +1988,235 @@
             tampilLangkah('JENIS');
         }
 
-        function validasiNoTelp(nomor) {
-            const nilai = String(nomor || '').trim();
-            if (!/^\+?[0-9\s()-]+$/.test(nilai)) return false;
-
-            const jumlahDigit = nilai.replace(/\D/g, '').length;
-            return jumlahDigit >= 10 && jumlahDigit <= 15;
+        function validasiNama(nama) {
+            const nilai = String(nama || '').trim();
+            return nilai.length > 0 &&
+                nilai.length <= 100 &&
+                /^\p{L}+(?:\s+\p{L}+)*$/u.test(nilai);
         }
 
-        document.getElementById('inputNama').addEventListener('input', event => {
-            namaInput = event.target.value;
+        function validasiNoTelp(nomor) {
+            const nilai = String(nomor || '').trim();
+            return /^08[0-9]{8,11}$/.test(nilai);
+        }
+
+        const inputNamaEl = document.getElementById('inputNama');
+        const inputNoTelpEl = document.getElementById('inputNoTelp');
+        const virtualKeyboardEl = document.getElementById('virtualKeyboard');
+        const virtualKeyboardKeysEl = document.getElementById('virtualKeyboardKeys');
+
+        let inputAktifKeyboard = null;
+
+        const tombolKeyboardHuruf = [
+            'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
+            'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L',
+            'Z', 'X', 'C', 'V', 'B', 'N', 'M'
+        ];
+
+        const tombolKeyboardAngka = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
+        function sembunyikanKeyboardVirtual() {
+            virtualKeyboardEl.classList.remove('show', 'numeric');
+            virtualKeyboardKeysEl.replaceChildren();
+            inputAktifKeyboard = null;
+        }
+
+        function buatTombolKeyboard(label, nilai, kelasTambahan = '') {
+            const tombol = document.createElement('button');
+            tombol.type = 'button';
+            tombol.className = `virtual-key ${kelasTambahan}`.trim();
+            tombol.dataset.key = nilai;
+
+            if (nilai === 'BACKSPACE') {
+                tombol.innerHTML = '<i class="bi bi-backspace" aria-hidden="true"></i>';
+                tombol.setAttribute('aria-label', 'Hapus satu karakter');
+                tombol.title = 'Hapus satu karakter';
+            } else {
+                tombol.textContent = label;
+                if (nilai === ' ') {
+                    tombol.setAttribute('aria-label', 'Spasi');
+                }
+            }
+
+            tombol.addEventListener('pointerdown', event => event.preventDefault());
+            tombol.addEventListener('click', () => prosesTombolKeyboard(nilai));
+            virtualKeyboardKeysEl.appendChild(tombol);
+
+            return tombol;
+        }
+
+        function buatPemisahKeyboard() {
+            const pemisah = document.createElement('div');
+            pemisah.className = 'virtual-key-spacer';
+            pemisah.setAttribute('aria-hidden', 'true');
+            virtualKeyboardKeysEl.appendChild(pemisah);
+        }
+
+        // Tampilkan huruf kapital di awal nama/kata, dan huruf kecil setelahnya.
+        function perbaruiKapitalisasiKeyboard() {
+            if (!inputAktifKeyboard || inputAktifKeyboard.id !== 'inputNama') return;
+
+            const posisi = inputAktifKeyboard.selectionStart ?? inputAktifKeyboard.value.length;
+            const karakterSebelumnya = inputAktifKeyboard.value.slice(0, posisi).slice(-1);
+            const gunakanKapital = posisi === 0 || /\s/u.test(karakterSebelumnya);
+
+            virtualKeyboardKeysEl.querySelectorAll('.virtual-key[data-letter]').forEach(tombol => {
+                const huruf = tombol.dataset.letter;
+                tombol.textContent = gunakanKapital
+                    ? huruf.toLocaleUpperCase('id-ID')
+                    : huruf.toLocaleLowerCase('id-ID');
+            });
+        }
+
+        function tampilkanKeyboardVirtual(input) {
+            if (langkahModal !== 'DATA_PEMOHON') return;
+
+            inputAktifKeyboard = input;
+            virtualKeyboardEl.classList.add('show');
+            const keyboardAngka = input.id === 'inputNoTelp';
+            virtualKeyboardEl.classList.toggle('numeric', keyboardAngka);
+            virtualKeyboardKeysEl.replaceChildren();
+
+            if (keyboardAngka) {
+                tombolKeyboardAngka.slice(0, 9).forEach(angka => buatTombolKeyboard(angka, angka));
+                buatPemisahKeyboard();
+                buatTombolKeyboard('0', '0');
+                buatTombolKeyboard('', 'BACKSPACE', 'backspace');
+            } else {
+                // Baris pertama: QWERTYUIOP
+                tombolKeyboardHuruf.slice(0, 10).forEach(huruf => {
+                    const tombol = buatTombolKeyboard(huruf, huruf);
+                    tombol.dataset.letter = huruf;
+                });
+
+                // Baris kedua: ASDFGHJKL, dibuat rata tengah
+                buatPemisahKeyboard();
+
+                tombolKeyboardHuruf.slice(10, 19).forEach(huruf => {
+                    const tombol = buatTombolKeyboard(huruf, huruf);
+                    tombol.dataset.letter = huruf;
+                });
+
+                buatPemisahKeyboard();
+
+                // Baris ketiga: ZXCVBNM, Spasi, lalu Delete
+                tombolKeyboardHuruf.slice(19).forEach(huruf => {
+                    const tombol = buatTombolKeyboard(huruf, huruf);
+                    tombol.dataset.letter = huruf;
+                });
+
+                buatTombolKeyboard('Spasi', ' ', 'space');
+                buatTombolKeyboard('', 'BACKSPACE', 'backspace');
+                perbaruiKapitalisasiKeyboard();
+            }
+
+            // Pertahankan fokus dan posisi kursor pada kolom yang sedang diisi.
+            input.focus({ preventScroll: true });
+            perbaruiKapitalisasiKeyboard();
+        }
+
+        function formatNamaTitleCase(nama) {
+            return String(nama || '')
+                .toLocaleLowerCase('id-ID')
+                .replace(/(^|\s)(\p{L})/gu, (cocok, pemisah, huruf) =>
+                    pemisah + huruf.toLocaleUpperCase('id-ID')
+                );
+        }
+
+        function prosesTombolKeyboard(nilai) {
+            const input = inputAktifKeyboard;
+            if (!input) return;
+
+            const awal = input.selectionStart ?? input.value.length;
+            const akhir = input.selectionEnd ?? input.value.length;
+            let teksBaru = input.value;
+            let posisiBaru = awal;
+
+            if (nilai === 'BACKSPACE') {
+                if (awal !== akhir) {
+                    teksBaru = teksBaru.slice(0, awal) + teksBaru.slice(akhir);
+                    posisiBaru = awal;
+                } else if (awal > 0) {
+                    teksBaru = teksBaru.slice(0, awal - 1) + teksBaru.slice(akhir);
+                    posisiBaru = awal - 1;
+                }
+            } else {
+                const karakter = input.id === 'inputNoTelp'
+                    ? String(nilai).replace(/[^0-9]/g, '')
+                    : String(nilai).replace(/[^\p{L}\s]/gu, '');
+
+                if (!karakter) return;
+
+                const kapasitas = input.maxLength - (teksBaru.length - (akhir - awal));
+                if (kapasitas <= 0) return;
+
+                const sisipan = karakter.slice(0, kapasitas);
+                teksBaru = teksBaru.slice(0, awal) + sisipan + teksBaru.slice(akhir);
+                posisiBaru = awal + sisipan.length;
+            }
+
+            if (input.id === 'inputNama') {
+                teksBaru = formatNamaTitleCase(
+                    teksBaru
+                        .replace(/[^\p{L}\s]/gu, '')
+                        .replace(/\s{2,}/g, ' ')
+                );
+            } else {
+                teksBaru = teksBaru.replace(/[^0-9]/g, '').slice(0, 13);
+            }
+
+            input.value = teksBaru;
+            input.setSelectionRange(
+                Math.min(posisiBaru, teksBaru.length),
+                Math.min(posisiBaru, teksBaru.length)
+            );
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus({ preventScroll: true });
+        }
+
+        inputNamaEl.addEventListener('focus', () => tampilkanKeyboardVirtual(inputNamaEl));
+        inputNamaEl.addEventListener('click', () => tampilkanKeyboardVirtual(inputNamaEl));
+        inputNamaEl.addEventListener('keyup', perbaruiKapitalisasiKeyboard);
+        inputNamaEl.addEventListener('click', perbaruiKapitalisasiKeyboard);
+        inputNamaEl.addEventListener('select', perbaruiKapitalisasiKeyboard);
+        inputNoTelpEl.addEventListener('focus', () => tampilkanKeyboardVirtual(inputNoTelpEl));
+        inputNoTelpEl.addEventListener('click', () => tampilkanKeyboardVirtual(inputNoTelpEl));
+
+        inputNamaEl.addEventListener('input', event => {
+            const posisi = event.target.selectionStart;
+            const nilaiBersih = formatNamaTitleCase(
+                event.target.value
+                    .replace(/[^\p{L}\s]/gu, '')
+                    .replace(/\s{2,}/g, ' ')
+            ).slice(0, 100);
+
+            if (event.target.value !== nilaiBersih) {
+                event.target.value = nilaiBersih;
+                event.target.setSelectionRange(
+                    Math.min(posisi, nilaiBersih.length),
+                    Math.min(posisi, nilaiBersih.length)
+                );
+            }
+
+            namaInput = nilaiBersih;
+            perbaruiKapitalisasiKeyboard();
             document.getElementById('errorDataPemohon').style.display = 'none';
             perbaruiTombolAmbil();
         });
 
-        document.getElementById('inputNoTelp').addEventListener('input', event => {
-            noTelpInput = event.target.value;
+        inputNoTelpEl.addEventListener('input', event => {
+            const posisi = event.target.selectionStart;
+            const nilaiBersih = event.target.value.replace(/[^0-9]/g, '').slice(0, 13);
+
+            if (event.target.value !== nilaiBersih) {
+                event.target.value = nilaiBersih;
+                event.target.setSelectionRange(
+                    Math.min(posisi, nilaiBersih.length),
+                    Math.min(posisi, nilaiBersih.length)
+                );
+            }
+
+            noTelpInput = nilaiBersih;
             document.getElementById('errorDataPemohon').style.display = 'none';
             perbaruiTombolAmbil();
         });
@@ -1908,6 +2251,7 @@
         modalValidasiEl.addEventListener('hidden.bs.modal', () => {
             clearTimeout(timerDiamModal);
             resetDataPemohon();
+            sembunyikanKeyboardVirtual();
             tampilLangkah('JENIS');
         });
 
@@ -2335,7 +2679,7 @@
             namaInput = document.getElementById('inputNama').value.trim();
             noTelpInput = document.getElementById('inputNoTelp').value.trim();
 
-            if (!namaInput || namaInput.length > 100 || !validasiNoTelp(noTelpInput)) {
+            if (!validasiNama(namaInput) || !validasiNoTelp(noTelpInput)) {
                 document.getElementById('errorDataPemohon').style.display = 'block';
                 return;
             }
